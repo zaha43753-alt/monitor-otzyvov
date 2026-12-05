@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Монитор Отзывов — контроль Яндекс.Карт и Google Maps в Telegram</title>
+  <meta name="description" content="Мгновенные уведомления о плохих отзывах на Яндекс.Картах и Google Maps в Telegram с готовым черновиком ответа. 14 дней бесплатно." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --text: #09090b;
+      --text-secondary: #52525b;
+      --text-tertiary: #a1a1aa;
+      --border: rgba(9, 9, 11, 0.08);
+      --border-strong: rgba(9, 9, 11, 0.16);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --btn-bg: #09090b;
+      --btn-text: #ffffff;
+      --btn-hover: #27272a;
+      --header-bg: rgba(250, 250, 250, 0.72);
+      --spotlight: rgba(37, 99, 235, 0.07);
+      --shadow-sm: 0 2px 10px rgba(9, 9, 11, 0.03);
+      --shadow-lg: 0 24px 60px rgba(9, 9, 11, 0.08);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-subtle: #18181b;
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-tertiary: #52525b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --btn-bg: #fafafa;
+      --btn-text: #09090b;
+      --btn-hover: #e4e4e7;
+      --header-bg: rgba(9, 9, 11, 0.72);
+      --spotlight: rgba(59, 130, 246, 0.12);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      letter-spacing: -0.011em;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Subtle top radial light */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(60% 40% at 50% -10%, var(--accent-soft), transparent 70%);
+      transition: opacity 0.4s ease;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a {
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Minimal pill theme switch */
+    .theme-switch {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      position: relative;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+    }
+
+    .theme-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text);
+      display: grid;
+      place-items: center;
+      transition: transform 0.38s var(--ease), background-color 0.3s ease;
+    }
+
+    [data-theme="dark"] .theme-thumb {
+      transform: translateX(20px);
+    }
+
+    .theme-thumb svg {
+      width: 11px;
+      height: 11px;
+      color: var(--bg);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.25s var(--ease), background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .btn-primary {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      transform: translateY(-2px);
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 16px;
+      font-size: 13.5px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 96px 0 72px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-size: clamp(36px, 5.5vw, 60px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.04em;
+      max-width: 760px;
+      margin: 0 auto 22px;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 18.5px);
+      color: var(--text-secondary);
+      max-width: 540px;
+      margin: 0 auto 36px;
+      font-weight: 400;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .hero-meta {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* Interactive Minimal Preview */
+    .preview-wrap {
+      max-width: 560px;
+      margin: 56px auto 0;
+      text-align: left;
+    }
+
+    .segment {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+      margin: 0 auto 18px;
+      position: relative;
+    }
+
+    .segment-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.2s ease, background-color 0.25s var(--ease), box-shadow 0.25s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .tg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.4s var(--ease), border-color 0.3s ease, background-color 0.4s var(--ease);
+    }
+
+    .tg-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .tg-card:hover::before {
+      opacity: 1;
+    }
+
+    .tg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .tg-rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    .status-dot.good {
+      background: #10b981;
+    }
+
+    .tg-body {
+      transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+    }
+
+    .tg-body.fade {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .tg-place {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .tg-author {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .tg-quote {
+      font-size: 15px;
+      color: var(--text);
+      padding-left: 14px;
+      border-left: 2px solid var(--border-strong);
+      margin-bottom: 18px;
+    }
+
+    .tg-draft-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .tg-draft {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .tg-draft:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Sections */
+    section {
+      padding: 88px 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 480px;
+      margin-bottom: 48px;
+    }
+
+    /* Steps — minimalist horizontal grid */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+
+    .step {
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      transition: border-color 0.3s ease;
+    }
+
+    .step:hover {
+      border-top-color: var(--accent);
+    }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+    }
+
+    .step h3 {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.015em;
+    }
+
+    .step p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Pricing */
+    .pricing {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .plan {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 34px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.35s var(--ease), border-color 0.3s ease, box-shadow 0.35s var(--ease), background-color 0.4s var(--ease);
+    }
+
+    .plan::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .plan:hover::before {
+      opacity: 1;
+    }
+
+    .plan:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .plan.featured {
+      border-color: var(--accent);
+    }
+
+    .plan-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .plan-name {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .plan-price {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      margin: 14px 0 6px;
+    }
+
+    .plan-price span {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .plan-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .plan-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 28px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .plan-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .plan-list li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* FAQ */
+    .faq {
+      max-width: 680px;
+    }
+
+    details {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+
+    details:first-of-type {
+      border-top: 1px solid var(--border);
+    }
+
+    summary {
+      font-size: 15.5px;
+      font-weight: 500;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      transition: color 0.2s ease;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary:hover {
+      color: var(--accent);
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text-tertiary);
+      transition: transform 0.3s var(--ease), color 0.2s ease;
+    }
+
+    details[open] summary::after {
+      transform: rotate(45deg);
+      color: var(--text);
+    }
+
+    details p {
+      margin-top: 12px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 600px;
+      animation: fadeSlide 0.3s var(--ease);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Final CTA */
+    .final-cta {
+      text-align: center;
+      padding: 88px 0 96px;
+    }
+
+    .final-cta h2 {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+
+    .final-cta p {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      font-size: 13.5px;
+      color: var(--text-tertiary);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 22px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    /* Smooth Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(4px);
+      transition:
+        opacity 0.75s var(--ease),
+        transform 0.75s var(--ease),
+        filter 0.75s var(--ease);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    .d1 { transition-delay: 0.08s; }
+    .d2 { transition-delay: 0.16s; }
+    .d3 { transition-delay: 0.24s; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.35s var(--ease);
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 780px) {
+      .nav-links {
+        display: none;
+      }
+      .steps,
+      .pricing {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 56px 0 48px;
+      }
+      section {
+        padding: 60px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+        filter: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-dot"></span>
+        <span>Монитор Отзывов</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#how">Как работает</a>
+        <a href="#pricing">Тарифы</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="theme-switch" id="themeSwitch" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
+          <span class="theme-thumb" id="themeThumb"></span>
+        </button>
+        <a href="https://t.me/my_reviews_official_bot" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+          Открыть бота
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="reveal">
+          <div class="hero-badge">
+            <span class="live-dot"></span>
+            Яндекс.Карты · Google Maps · Telegram
+          </div>
+          <h1>Плохие отзывы под контролем за 30 минут</h1>
+          <p class="hero-sub">
+            Бот сам следит за вашими точками на картах, присылает негатив в Telegram и сразу готовит вежливый черновик ответа.
+          </p>
+          <div class="hero-cta">
+            <a href="https://t.me/my_reviews_official_bot" target="_blank" rel="noopener" class="btn btn-primary">
+              Попробовать 14 дней бесплатно
+            </a>
+            <a href="#how" class="btn btn-ghost">
+              Как это работает
+            </a>
+          </div>
+          <div class="hero-meta">Без карты · Без паролей от Яндекс.Бизнеса · Подключение за 30 секунд</div>
+        </div>
+
+        <div class="preview-wrap reveal d1">
+          <div class="segment-wrap">
+            <div class="segment" role="tablist">
+              <button class="seg-btn active" type="button" data-mode="bad">Негатив · 2★</button>
+              <button class="seg-btn" type="button" data-mode="good">Позитив · 5★</button>
+            </div>
+          </div>
+
+          <div class="tg-card spotlight-card">
+            <div class="tg-top">
+              <span class="tg-rating">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="ratingText">★★☆☆☆ · Яндекс.Карты</span>
+              </span>
+              <span>5 мин назад</span>
+            </div>
+
+            <div class="tg-body" id="tgBody">
+              <div class="tg-place" id="placeName">СТО АвтоМастер · Минск</div>
+              <div class="tg-author" id="authorName">Алексей</div>
+              <div class="tg-quote" id="quoteText">
+                «Записался на замену масла к 14:00, прождал 40 минут, пока освободится подъёмник.»
+              </div>
+              <div class="tg-draft-head">
+                <span>Черновик ответа</span>
+                <span>Нажмите, чтобы скопировать</span>
+              </div>
+              <div class="tg-draft" id="draftText">
+                Алексей, здравствуйте! Просим прощения за задержку с подъёмником — это не наш стандарт. Уже разобрали ситуацию со сменой и будем рады сделать скидку на следующее ТО.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section id="how">
+      <div class="container">
+        <div class="reveal">
+          <h2 class="section-title">Просто, как сообщение в чате</h2>
+          <p class="section-sub">Никаких личных кабинетов, таблиц и сложных настроек. Всё происходит внутри Telegram.</p>
+        </div>
+
+        <div class="steps">
+          <div class="step reveal">
+            <div class="step-num">01</div>
+            <h3>Запустите бота</h3>
+            <p>Откройте @my_reviews_official_bot и нажмите Start — бесплатный период 14 дней включится автоматически.</p>
+          </div>
+          <div class="step reveal d1">
+            <div class="step-num">02</div>
+            <h3>Отправьте ссылку</h3>
+            <p>Скиньте ссылку на вашу организацию с Яндекс.Карт или Google Maps — бот сам подтянет название и рейтинг.</p>
+          </div>
+          <div class="step reveal d2">
+            <div class="step-num">03</div>
+            <h3>Реагируйте вовремя</h3>
+            <p>Включите фильтр «Только 1–3★», чтобы не отвлекаться на пятёрки, и отвечайте на негатив в один клик.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="reveal">
+          <h2 class="section-title">Прозрачные тарифы</h2>
+          <p class="section-sub">Один вовремя закрытый негативный отзыв окупает подписку на год вперёд.</p>
+        </div>
+
+        <div class="pricing">
+          <div class="plan spotlight-card reveal">
+            <div class="plan-tag">ДЛЯ ЗНАКОМСТВА</div>
+            <div class="plan-name">Пробный</div>
+            <div class="plan-price">0 BYN <span>/ 14 дней</span></div>
+            <div class="plan-desc">Полный тест на вашей реальной точке без привязки карты.</div>
+            <ul class="plan-list">
+              <li>1 точка на Яндекс.Картах или Google Maps</li>
+              <li>Проверка новых отзывов каждые 30 минут</li>
+              <li>Фильтр «Только негатив (1–3★)»</li>
+              <li>Готовые черновики ответов</li>
+            </ul>
+            <a href="https://t.me/my_reviews_official_bot" target="_blank" rel="noopener" class="btn btn-ghost">
+              Начать бесплатно
+            </a>
+          </div>
+
+          <div class="plan featured spotlight-card reveal d1">
+            <div class="plan-tag">ОСНОВНОЙ</div>
+            <div class="plan-name">Бизнес</div>
+            <div class="plan-price">35 BYN <span>/ мес</span></div>
+            <div class="plan-desc">Для СТО, клиник, барбершопов, салонов и заведений.</div>
+            <ul class="plan-list">
+              <li>До 5 точек / филиалов одновременно</li>
+              <li>Яндекс.Карты + Google Maps</li>
+              <li>Мониторинг 24/7 каждые 30 минут</li>
+              <li>Фильтр негатива и быстрая поддержка</li>
+            </ul>
+            <a href="https://t.me/menq_0" target="_blank" rel="noopener" class="btn btn-primary">
+              Подключить тариф
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section id="faq">
+      <div class="container">
+        <div class="reveal">
+          <h2 class="section-title">Частые вопросы</h2>
+          <p class="section-sub">Коротко о главном перед подключением.</p>
+        </div>
+
+        <div class="faq reveal d1">
+          <details open>
+            <summary>Нужен ли доступ или пароль от Яндекс.Бизнеса?</summary>
+            <p>Нет. Достаточно обычной публичной ссылки на вашу карточку на картах. Пароли и доступы не требуются.</p>
+          </details>
+          <details>
+            <summary>Будет ли бот спамить на каждый хороший отзыв?</summary>
+            <p>Нет. В настройках бота в один клик включается режим «Только негатив (1–3★)» — уведомления приходят только тогда, когда нужно вмешаться.</p>
+          </details>
+          <details>
+            <summary>Что случится через 14 дней?</summary>
+            <p>Автосписаний нет, мы не просим карту. Мониторинг просто встанет на паузу, и вы сами решите, продлевать ли подписку.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section class="final-cta">
+      <div class="container reveal">
+        <h2>Подключите за 30 секунд</h2>
+        <p>Первые 14 дней бесплатно. Просто отправьте боту ссылку на вашу точку.</p>
+        <a href="https://t.me/my_reviews_official_bot" target="_blank" rel="noopener" class="btn btn-primary">
+          Открыть @my_reviews_official_bot
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 Монитор Отзывов · Минск</div>
+      <div class="footer-links">
+        <a href="https://t.me/my_reviews_official_bot" target="_blank" rel="noopener">Telegram-бот</a>
+        <a href="https://t.me/menq_0" target="_blank" rel="noopener">Поддержка @menq_0</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Черновик скопирован</div>
+
+  <script>
+    const sunIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
+    const moonIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+    const root = document.documentElement;
+    const themeSwitch = document.getElementById('themeSwitch');
+    const themeThumb = document.getElementById('themeThumb');
+
+    function setTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      themeThumb.innerHTML = theme === 'dark' ? moonIcon : sunIcon;
+      localStorage.setItem('theme', theme);
+    }
+
+    const saved = localStorage.getItem('theme');
+    setTheme(saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+    themeSwitch.addEventListener('click', () => {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // Smooth blur + slide reveal
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // Subtle mouse spotlight on cards
+    document.querySelectorAll('.spotlight-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // Interactive review switcher
+    const modes = {
+      bad: {
+        good: false,
+        rating: '★★☆☆☆ · Яндекс.Карты',
+        place: 'СТО АвтоМастер · Минск',
+        author: 'Алексей',
+        quote: '«Записался на замену масла к 14:00, прождал 40 минут, пока освободится подъёмник.»',
+        draft: 'Алексей, здравствуйте! Просим прощения за задержку с подъёмником — это не наш стандарт. Уже разобрали ситуацию со сменой и будем рады сделать скидку на следующее ТО.'
+      },
+      good: {
+        good: true,
+        rating: '★★★★★ · Яндекс.Карты',
+        place: 'Барбершоп на Немиге · Минск',
+        author: 'Дмитрий',
+        quote: '«Отличный мастер Артём, всё аккуратно, без спешки и вкусный кофе предложили. Точно приду ещё!»',
+        draft: 'Дмитрий, спасибо за тёплые слова! Обязательно передадим благодарность Артёму — ему будет очень приятно. Всегда ждём вас снова!'
+      }
+    };
+
+    const tgBody = document.getElementById('tgBody');
+    const statusDot = document.getElementById('statusDot');
+    const ratingText = document.getElementById('ratingText');
+    const placeName = document.getElementById('placeName');
+    const authorName = document.getElementById('authorName');
+    const quoteText = document.getElementById('quoteText');
+    const draftText = document.getElementById('draftText');
+
+    document.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        const m = modes[btn.dataset.mode];
+        tgBody.classList.add('fade');
+        setTimeout(() => {
+          statusDot.classList.toggle('good', m.good);
+          ratingText.textContent = m.rating;
+          placeName.textContent = m.place;
+          authorName.textContent = m.author;
+          quoteText.textContent = m.quote;
+          draftText.textContent = m.draft;
+          tgBody.classList.remove('fade');
+        }, 180);
+      });
+    });
+
+    // Copy draft
+    const toast = document.getElementById('toast');
+    draftText.addEventListener('click', () => {
+      navigator.clipboard?.writeText(draftText.innerText.trim());
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    });
+  </script>
+</body>
+</html>
